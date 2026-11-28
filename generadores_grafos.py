@@ -106,39 +106,42 @@ class Generador_Grafo:
 
     def grafoBarabasiAlbert(self, n, d, dirigido=False):
         """
-        Genera grafo aleatorio con el modelo Barabasi-Albert
-        :param n: número de nodos (> 0)
-        :param d: grado máximo esperado por cada nodo (> 1)
+        Genera grafo aleatorio con el modelo Barabasi-Albert (conexión
+        preferencial).
+
+        Se parte de un grafo completo con d nodos. Cada nodo nuevo se
+        conecta con d nodos distintos ya existentes, elegidos con
+        probabilidad proporcional a su grado: en la lista de frecuencias
+        cada nodo aparece una vez por cada arista que tiene, así que los
+        nodos con más aristas tienen más probabilidad de recibir nuevas
+        (se forman "hubs").
+
+        :param n: número de nodos (> d)
+        :param d: número de aristas que agrega cada nodo nuevo (>= 1)
         :param dirigido: el grafo es dirigido?
         :return: grafo generado
         """
-        lista_frecuencia_vertices = [x for x in range(d)]
-        grado = [0 for _ in range(n)]
         G = Grafo(n, dirigido)
+        lista_frecuencia_vertices = []
 
+        # grafo inicial completo con d nodos (si d == 1, un solo nodo)
         for i in range(d - 1):
             for j in range(i + 1, d):
                 G.agregar_arista(Arista(Nodo(i), Nodo(j), weight = round(random.uniform(1, 100), 2)  ))
                 lista_frecuencia_vertices.append(i)
                 lista_frecuencia_vertices.append(j)
-                grado[i] += 1
-                grado[j] += 1
-                
-        for i in range(d, n):
-            k = min(d, len(lista_frecuencia_vertices))
-            adyacentes = set(random.sample(lista_frecuencia_vertices, k))
-            lista_frecuencia_vertices.append(i)
+        if not lista_frecuencia_vertices:
+            lista_frecuencia_vertices.append(0)
+
+        for i in range(max(d, 1), n):
+            adyacentes = set()
+            while len(adyacentes) < min(d, i):
+                adyacentes.add(random.choice(lista_frecuencia_vertices))
             for ady in adyacentes:
                 G.agregar_arista(Arista(Nodo(i), Nodo(ady), weight = round(random.uniform(1, 100), 2)  ))
-                grado[i] += 1
-                grado[ady] += 1
                 lista_frecuencia_vertices.append(i)
                 lista_frecuencia_vertices.append(ady)
-                if grado[i] == d:
-                    lista_frecuencia_vertices = [x for x in lista_frecuencia_vertices if x!=i]
-                if grado[ady] == d:
-                    lista_frecuencia_vertices = [x for x in lista_frecuencia_vertices if x!=ady]
-            
+
         return G
 
     def grafoDorogovtsevMendes(self, n, dirigido=False):

@@ -1,219 +1,147 @@
 """
-Script principal del Proyecto 4: algoritmos de Kruskal y Prim.
+Script principal del Proyecto 5: disposición de grafos - parte I.
 
-Genera un grafo ponderado con cada uno de los modelos implementados en
-Generador_Grafo (malla, Erdos-Renyi, Gilbert, geográfico simple,
-Barabasi-Albert y Dorogovtsev-Mendes), en dos tamaños (30 y 400 nodos),
-es decir, 12 grafos en total.
+Genera un grafo con alguno de los 6 modelos de Generador_Grafo y anima
+con pygame su disposición calculada mediante el algoritmo de resortes
+(Spring) de P. Eades (1984). Cada iteración cuesta O(m + n).
 
-Para cada grafo se calcula el árbol de expansión mínima (MST) con tres
-algoritmos: Prim, Kruskal directo (KruskalD) y Kruskal inverso
-(KruskalI), lo que da 36 árboles. El peso total de cada MST se imprime
-en consola; los tres algoritmos deben coincidir para un mismo grafo.
+Uso:
+    python main.py                  # menú interactivo
+    python main.py malla 100        # modelo y número de nodos
+    python main.py gilbert 500 --iteraciones 1000 --semilla 7
+    python main.py --todos          # guarda las 12 capturas sin animar
 
-Todos los grafos (generados y calculados) se guardan como archivos .dot
-en Proyecto_4_archivos, con una carpeta por modelo y una subcarpeta por
-algoritmo (prim, KruskalD y KruskalI) para los árboles. Los .dot se abren
-en Gephi para generar las imágenes de visualización.
+Modelos: malla, erdosrenyi, gilbert, geografico, barabasialbert,
+dorogovtsevmendes. Tamaños: 100 y 500.
+
+Controles de la ventana: ESPACIO pausa, S captura, R reinicia, ESC sale.
 """
 
+import argparse
+import os
+import random
 from generadores_grafos import Generador_Grafo
+from spring import Spring
+from visualizador import Visualizador
+
+CARPETA_CAPTURAS = os.path.join("Proyecto_5_archivos", "capturas")
 
 GG = Generador_Grafo()
 
-#Proyecto 2
+# Parámetros de cada modelo para 100 y 500 nodos. Se eligieron grafos
+# poco densos (grado promedio ~4) para que el dibujo sea legible.
+MODELOS = {
+    "malla": ("Malla", {
+        100: ("m=10, n=10", lambda: GG.grafoMalla(10, 10)),
+        500: ("m=25, n=20", lambda: GG.grafoMalla(25, 20)),
+    }),
+    "erdosrenyi": ("Erdos-Renyi", {
+        100: ("m=200", lambda: GG.grafoErdosRenyi(100, 200)),
+        500: ("m=1000", lambda: GG.grafoErdosRenyi(500, 1000)),
+    }),
+    "gilbert": ("Gilbert", {
+        100: ("p=0.05", lambda: GG.grafoGilbert(100, 0.05)),
+        500: ("p=0.01", lambda: GG.grafoGilbert(500, 0.01)),
+    }),
+    "geografico": ("Geografico simple", {
+        100: ("r=0.18", lambda: GG.grafoGeografico(100, 0.18)),
+        500: ("r=0.07", lambda: GG.grafoGeografico(500, 0.07)),
+    }),
+    "barabasialbert": ("Barabasi-Albert", {
+        100: ("d=2", lambda: GG.grafoBarabasiAlbert(100, 2)),
+        500: ("d=2", lambda: GG.grafoBarabasiAlbert(500, 2)),
+    }),
+    "dorogovtsevmendes": ("Dorogovtsev-Mendes", {
+        100: ("", lambda: GG.grafoDorogovtsevMendes(100)),
+        500: ("", lambda: GG.grafoDorogovtsevMendes(500)),
+    }),
+}
 
-#Grafo malla
-G_malla30 = GG.grafoMalla(6, 5, dirigido=False)
-G_malla400 = GG.grafoMalla(20, 20, dirigido=False)
-
-# #grafo Erdos Renyi
-G_ErdosRenyi30 = GG.grafoErdosRenyi(30, 130, dirigido=False)
-G_ErdosRenyi400 = GG.grafoErdosRenyi(400, 2000, dirigido=False)
-
-# #grafo Gilbert
-G_Gilbert30 = GG.grafoGilbert(30, 0.7, dirigido=False)
-G_Gilbert400 = GG.grafoGilbert(400, 0.3, dirigido=False)
-
-# #grafo Geografico simple
-G_Geografico30 = GG.grafoGeografico(30, 0.5, dirigido=False)
-G_Geografico400 = GG.grafoGeografico(400, 0.2, dirigido=False)
-
-# #grafo Barabasi-Albert
-G_BarabasiAlbert30 = GG.grafoBarabasiAlbert(30, 4, dirigido=False)
-G_BarabasiAlbert400 = GG.grafoBarabasiAlbert(400, 300, dirigido=False)
-
-# #grafo Dorogovtsev-Mendes
-G_DorogovtsevMendes30 = GG.grafoDorogovtsevMendes(30, dirigido=False)
-G_DorogovtsevMendes400 = GG.grafoDorogovtsevMendes(400, dirigido=False)
-
-#crear .dot
-G_malla30.guardar_grafo('./Proyecto_4_archivos/grafosMalla/Grafo_Malla_Nodos=30_No_Dirigido_m=6_n=5.dot')
-G_malla400.guardar_grafo('./Proyecto_4_archivos/grafosMalla/Grafo_Malla_Nodos=400_No_Dirigido_m=25_n=20.dot')
-
-G_ErdosRenyi30.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/Grafo_ErdosRenyi_Nodos=30_No_Dirigido_n=30_m=130.dot')
-G_ErdosRenyi400.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/Grafo_ErdosRenyi_Nodos=400_No_Dirigido_n=400_m=2000.dot')
-
-G_Gilbert30.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/Grafo_Gilbert_Nodos=30_No_Dirigido_n=30_p=0.7.dot')
-G_Gilbert400.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot')
-
-G_Geografico30.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/Grafo_Geografico_Nodos=30_No_Dirigido_n=30_r=0.5.dot')
-G_Geografico400.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/Grafo_Geografico_Nodos=400_No_Dirigido_n=400_r=0.2.dot')
-
-G_BarabasiAlbert30.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/Grafo_BarabasiAlbert_Nodos=30_No_Dirigido_n=30_d=4.dot')
-G_BarabasiAlbert400.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/Grafo_BarabasiAlbert_Nodos=400_No_Dirigido_n=400_d=300.dot')
-
-G_DorogovtsevMendes30.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/Grafo_DorogovtsevMendes_Nodos=30_No_Dirigido_n=30.dot')
-G_DorogovtsevMendes400.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/Grafo_DorogovtsevMendes_Nodos=400_No_Dirigido_n=400.dot')
+# Iteraciones M por tamaño: Eades usa M = 100 para grafos de ~30 nodos;
+# los grafos más grandes necesitan más iteraciones para estabilizarse.
+ITERACIONES = {100: 300, 500: 800}
 
 
-# # # prim
-mstTotalWeight, prim_G_malla30 = G_malla30.Prim()
-print("Prim G malla n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_malla400 = G_malla400.Prim()
-print("Prim G malla n=400 total MST={}".format(mstTotalWeight))
+def crear_visualizador(modelo: str, n: int, iteraciones: int = None,
+                       semilla: int = None) -> Visualizador:
+    """
+    Genera el grafo del modelo y tamaño indicados y prepara su
+    visualización.
 
-mstTotalWeight, prim_G_ErdosRenyi30 = G_ErdosRenyi30.Prim()
-print("Prim G ErdosRenyi n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_ErdosRenyi400 = G_ErdosRenyi400.Prim()
-print("Prim G ErdosRenyi n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, prim_G_Gilbert30 = G_Gilbert30.Prim()
-print("Prim G Gilbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_Gilbert400 = G_Gilbert400.Prim()
-print("Prim G Gilbert n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, prim_G_Geografico30 = G_Geografico30.Prim()
-print("Prim G Geografico n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_Geografico400 = G_Geografico400.Prim()
-print("Prim G Geografico n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, prim_G_BarabasiAlbert30 = G_BarabasiAlbert30.Prim()
-print("Prim G BarabasiAlbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_BarabasiAlbert400 = G_BarabasiAlbert400.Prim()
-print("Prim G BarabasiAlbert n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, prim_G_DorogovtsevMendes30 = G_DorogovtsevMendes30.Prim()
-print("Prim G DorogovtsevMendes n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, prim_G_DorogovtsevMendes400 = G_DorogovtsevMendes400.Prim()
-print("Prim G DorogovtsevMendes n=400 total MST={}".format(mstTotalWeight))
-
-prim_G_malla30.guardar_grafo('./Proyecto_4_archivos/grafosMalla/prim/prim_Grafo_Malla_Nodos=30_No_Dirigido_m=6_n=5.dot')
-prim_G_malla400.guardar_grafo('./Proyecto_4_archivos/grafosMalla/prim/prim_Grafo_Malla_Nodos=400_No_Dirigido_m=20_n=20.dot')
-
-prim_G_ErdosRenyi30.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/prim/prim_Grafo_ErdosRenyi_Nodos=30_No_Dirigido_n=30_m=130.dot')
-prim_G_ErdosRenyi400.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/prim/prim_Grafo_ErdosRenyi_Nodos=400_No_Dirigido_n=400_m=2000.dot')
-
-prim_G_Gilbert30.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/prim/prim_Grafo_Gilbert_Nodos=30_No_Dirigido_n=30_p=0.7.dot')
-prim_G_Gilbert400.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/prim/prim_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot')
-
-prim_G_Geografico30.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/prim/prim_Grafo_Geografico_Nodos=30_No_Dirigido_n=30_r=0.5.dot')
-prim_G_Geografico400.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/prim/prim_Grafo_Geografico_Nodos=400_No_Dirigido_n=400_r=0.2.dot')
-
-prim_G_BarabasiAlbert30.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/prim/prim_Grafo_BarabasiAlbert_Nodos=30_No_Dirigido_n=30_d=4.dot')
-prim_G_BarabasiAlbert400.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/prim/prim_Grafo_BarabasiAlbert_Nodos=400_No_Dirigido_n=400_d=300.dot')
-
-prim_G_DorogovtsevMendes30.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/prim/prim_Grafo_DorogovtsevMendes_Nodos=30_No_Dirigido_n=30.dot')
-prim_G_DorogovtsevMendes400.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/prim/prim_Grafo_DorogovtsevMendes_Nodos=400_No_Dirigido_n=400.dot')
+    :param modelo: clave del modelo (ver MODELOS)
+    :param n: número de nodos (100 o 500)
+    :param iteraciones: número de iteraciones M (por defecto según n)
+    :param semilla: semilla aleatoria para reproducir grafo y layout
+    :return: Visualizador listo para ejecutarse
+    """
+    nombre, tamanos = MODELOS[modelo]
+    parametros, generar = tamanos[n]
+    if semilla is not None:
+        random.seed(semilla)
+    grafo = generar()
+    spring = Spring(grafo, iteraciones=iteraciones or ITERACIONES[n],
+                    semilla=semilla)
+    titulo = "{} {}".format(nombre, parametros).strip()
+    captura = "Spring_{}_Nodos={}".format(nombre.replace(" ", "_"), n)
+    return Visualizador(spring, titulo, CARPETA_CAPTURAS, captura)
 
 
-# # # KruskalD
-mstTotalWeight, KruskalD_G_malla30 = G_malla30.KruskalD()
-print("KruskalD G malla n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_malla400 = G_malla400.KruskalD()
-print("KruskalD G malla n=400 total MST={}".format(mstTotalWeight))
+def todas_las_capturas(semilla: int = None):
+    """
+    Calcula el layout de los 12 grafos (6 modelos x 2 tamaños) sin
+    animar y guarda una captura de cada uno.
 
-mstTotalWeight, KruskalD_G_ErdosRenyi30 = G_ErdosRenyi30.KruskalD()
-print("KruskalD G ErdosRenyi n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_ErdosRenyi400 = G_ErdosRenyi400.KruskalD()
-print("KruskalD G ErdosRenyi n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, KruskalD_G_Gilbert30 = G_Gilbert30.KruskalD()
-print("KruskalD G Gilbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_Gilbert400 = G_Gilbert400.KruskalD()
-print("KruskalD G Gilbert n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, KruskalD_G_Geografico30 = G_Geografico30.KruskalD()
-print("KruskalD G Geografico n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_Geografico400 = G_Geografico400.KruskalD()
-print("KruskalD G Geografico n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, KruskalD_G_BarabasiAlbert30 = G_BarabasiAlbert30.KruskalD()
-print("KruskalD G BarabasiAlbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_BarabasiAlbert400 = G_BarabasiAlbert400.KruskalD()
-print("KruskalD G BarabasiAlbert n=400 total MST={}".format(mstTotalWeight))
-
-mstTotalWeight, KruskalD_G_DorogovtsevMendes30 = G_DorogovtsevMendes30.KruskalD()
-print("KruskalD G DorogovtsevMendes n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalD_G_DorogovtsevMendes400 = G_DorogovtsevMendes400.KruskalD()
-print("KruskalD G DorogovtsevMendes n=400 total MST={}".format(mstTotalWeight))
-
-KruskalD_G_malla30.guardar_grafo('./Proyecto_4_archivos/grafosMalla/KruskalD/KruskalD_Grafo_Malla_Nodos=30_No_Dirigido_m=6_n=5.dot')
-KruskalD_G_malla400.guardar_grafo('./Proyecto_4_archivos/grafosMalla/KruskalD/KruskalD_Grafo_Malla_Nodos=400_No_Dirigido_m=20_n=20.dot')
-
-KruskalD_G_ErdosRenyi30.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/KruskalD/KruskalD_Grafo_ErdosRenyi_Nodos=30_No_Dirigido_n=30_m=130.dot')
-KruskalD_G_ErdosRenyi400.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/KruskalD/KruskalD_Grafo_ErdosRenyi_Nodos=400_No_Dirigido_n=400_m=2000.dot')
-
-KruskalD_G_Gilbert30.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/KruskalD/KruskalD_Grafo_Gilbert_Nodos=30_No_Dirigido_n=30_p=0.7.dot')
-KruskalD_G_Gilbert400.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/KruskalD/KruskalD_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot')
-
-KruskalD_G_Geografico30.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/KruskalD/KruskalD_Grafo_Geografico_Nodos=30_No_Dirigido_n=30_r=0.5.dot')
-KruskalD_G_Geografico400.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/KruskalD/KruskalD_Grafo_Geografico_Nodos=400_No_Dirigido_n=400_r=0.2.dot')
-
-KruskalD_G_BarabasiAlbert30.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/KruskalD/KruskalD_Grafo_BarabasiAlbert_Nodos=30_No_Dirigido_n=30_d=4.dot')
-KruskalD_G_BarabasiAlbert400.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/KruskalD/KruskalD_Grafo_BarabasiAlbert_Nodos=400_No_Dirigido_n=400_d=300.dot')
-
-KruskalD_G_DorogovtsevMendes30.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/KruskalD/KruskalD_Grafo_DorogovtsevMendes_Nodos=30_No_Dirigido_n=30.dot')
-KruskalD_G_DorogovtsevMendes400.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/KruskalD/KruskalD_Grafo_DorogovtsevMendes_Nodos=400_No_Dirigido_n=400.dot')
+    :param semilla: semilla aleatoria para reproducir los resultados
+    """
+    for modelo in MODELOS:
+        for n in (100, 500):
+            ruta = crear_visualizador(modelo, n, semilla=semilla).captura_final()
+            print("Captura guardada:", ruta)
 
 
+def menu():
+    """
+    Pregunta al usuario el modelo y el tamaño del grafo.
 
-# # # KruskalI
-mstTotalWeight, KruskalI_G_malla30 = G_malla30.KruskalI()
-print("KruskalI G malla n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_malla400 = G_malla400.KruskalI()
-print("KruskalI G malla n=400 total MST={}".format(mstTotalWeight))
+    :return: tupla (modelo, n)
+    """
+    claves = list(MODELOS)
+    print("Proyecto 5 - Disposición de grafos con Spring (Eades 1984)")
+    for i, clave in enumerate(claves, start=1):
+        print("  {}: {}".format(i, MODELOS[clave][0]))
+    opcion = input("Modelo (1-{}): ".format(len(claves))).strip()
+    modelo = claves[int(opcion) - 1]
+    n = int(input("Nodos (100 o 500): ").strip())
+    return modelo, n
 
-mstTotalWeight, KruskalI_G_ErdosRenyi30 = G_ErdosRenyi30.KruskalI()
-print("KruskalI G ErdosRenyi n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_ErdosRenyi400 = G_ErdosRenyi400.KruskalI()
-print("KruskalI G ErdosRenyi n=400 total MST={}".format(mstTotalWeight))
 
-mstTotalWeight, KruskalI_G_Gilbert30 = G_Gilbert30.KruskalI()
-print("KruskalI G Gilbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_Gilbert400 = G_Gilbert400.KruskalI()
-print("KruskalI G Gilbert n=400 total MST={}".format(mstTotalWeight))
+def main():
+    """
+    Punto de entrada: interpreta los argumentos y ejecuta la animación.
+    """
+    parser = argparse.ArgumentParser(
+        description="Disposición de grafos con el algoritmo Spring de Eades")
+    parser.add_argument("modelo", nargs="?", choices=list(MODELOS))
+    parser.add_argument("nodos", nargs="?", type=int, choices=[100, 500])
+    parser.add_argument("--iteraciones", type=int, default=None,
+                        help="número de iteraciones M")
+    parser.add_argument("--semilla", type=int, default=None,
+                        help="semilla aleatoria")
+    parser.add_argument("--todos", action="store_true",
+                        help="guarda las 12 capturas sin animar")
+    args = parser.parse_args()
 
-mstTotalWeight, KruskalI_G_Geografico30 = G_Geografico30.KruskalI()
-print("KruskalI G Geografico n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_Geografico400 = G_Geografico400.KruskalI()
-print("KruskalI G Geografico n=400 total MST={}".format(mstTotalWeight))
+    if args.todos:
+        todas_las_capturas(args.semilla)
+        return
 
-mstTotalWeight, KruskalI_G_BarabasiAlbert30 = G_BarabasiAlbert30.KruskalI()
-print("KruskalI G BarabasiAlbert n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_BarabasiAlbert400 = G_BarabasiAlbert400.KruskalI()
-print("KruskalI G BarabasiAlbert n=400 total MST={}".format(mstTotalWeight))
+    if args.modelo and args.nodos:
+        modelo, n = args.modelo, args.nodos
+    else:
+        modelo, n = menu()
+    crear_visualizador(modelo, n, args.iteraciones,
+                       args.semilla).ejecutar()
 
-mstTotalWeight, KruskalI_G_DorogovtsevMendes30 = G_DorogovtsevMendes30.KruskalI()
-print("KruskalI G DorogovtsevMendes n=30 total MST={}".format(mstTotalWeight))
-mstTotalWeight, KruskalI_G_DorogovtsevMendes400 = G_DorogovtsevMendes400.KruskalI()
-print("KruskalI G DorogovtsevMendes n=400 total MST={}".format(mstTotalWeight))
 
-KruskalI_G_malla30.guardar_grafo('./Proyecto_4_archivos/grafosMalla/KruskalI/KruskalI_Grafo_Malla_Nodos=30_No_Dirigido_m=6_n=5.dot')
-KruskalI_G_malla400.guardar_grafo('./Proyecto_4_archivos/grafosMalla/KruskalI/KruskalI_Grafo_Malla_Nodos=400_No_Dirigido_m=20_n=20.dot')
-
-KruskalI_G_ErdosRenyi30.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/KruskalI/KruskalI_Grafo_ErdosRenyi_Nodos=30_No_Dirigido_n=30_m=130.dot')
-KruskalI_G_ErdosRenyi400.guardar_grafo('./Proyecto_4_archivos/grafosErdosRenyi/KruskalI/KruskalI_Grafo_ErdosRenyi_Nodos=400_No_Dirigido_n=400_m=2000.dot')
-
-KruskalI_G_Gilbert30.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/KruskalI/KruskalI_Grafo_Gilbert_Nodos=30_No_Dirigido_n=30_p=0.7.dot')
-KruskalI_G_Gilbert400.guardar_grafo('./Proyecto_4_archivos/grafosGilbert/KruskalI/KruskalI_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot')
-
-KruskalI_G_Geografico30.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/KruskalI/KruskalI_Grafo_Geografico_Nodos=30_No_Dirigido_n=30_r=0.5.dot')
-KruskalI_G_Geografico400.guardar_grafo('./Proyecto_4_archivos/grafosGeografico/KruskalI/KruskalI_Grafo_Geografico_Nodos=400_No_Dirigido_n=400_r=0.2.dot')
-
-KruskalI_G_BarabasiAlbert30.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/KruskalI/KruskalI_Grafo_BarabasiAlbert_Nodos=30_No_Dirigido_n=30_d=4.dot')
-KruskalI_G_BarabasiAlbert400.guardar_grafo('./Proyecto_4_archivos/grafosBarabasiAlbert/KruskalI/KruskalI_Grafo_BarabasiAlbert_Nodos=400_No_Dirigido_n=400_d=300.dot')
-
-KruskalI_G_DorogovtsevMendes30.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/KruskalI/KruskalI_Grafo_DorogovtsevMendes_Nodos=30_No_Dirigido_n=30.dot')
-KruskalI_G_DorogovtsevMendes400.guardar_grafo('./Proyecto_4_archivos/grafosDorogovtsevMendes/KruskalI/KruskalI_Grafo_DorogovtsevMendes_Nodos=400_No_Dirigido_n=400.dot')
-
+if __name__ == "__main__":
+    main()

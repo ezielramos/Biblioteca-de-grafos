@@ -1,189 +1,142 @@
-# Proyecto 4 - Algoritmos de Kruskal y Prim
+# Proyecto 5 - Disposición de grafos (parte I): método Spring de Eades
 
-Implementación, sobre la biblioteca de grafos del Proyecto 1, de los algoritmos
-**Kruskal directo**, **Kruskal inverso** y **Prim** para calcular el árbol de
-expansión mínima (MST) de grafos ponderados no dirigidos.
+Visualización con **pygame** de la disposición (layout) de un grafo calculada con
+el algoritmo de resortes **SPRING** de P. Eades (1984), descrito en
+*Kobourov, "Spring Embedders and Force Directed Graph Drawing Algorithms"* (2012).
+Los grafos se generan con los 6 modelos de `Generador_Grafo` de la biblioteca de grafos
+de los proyectos anteriores.
 
 ## Estructura
 
 ```
 .
-├── nodo.py                   # Clase Nodo
-├── arista.py                 # Clase Arista (con peso)
-├── grafo.py                  # Clase Grafo (Prim, KruskalD, KruskalI, exportación .dot)
-├── helper.py                 # Clase DSU (Union-Find) usada por KruskalD
-├── generadores_grafos.py     # Clase Generador_Grafo (6 modelos)
-├── main.py                   # Genera grafos, calcula los MST y guarda los .dot
+├── nodo.py                # Clase Nodo
+├── arista.py              # Clase Arista
+├── grafo.py               # Clase Grafo (lista de adyacencia)
+├── generadores_grafos.py  # Clase Generador_Grafo (6 modelos de generación)
+├── grid.py                # Clase Grid: rejilla espacial para la repulsión en O(n)
+├── spring.py              # Clase Spring: algoritmo de Eades (fuerzas y una iteración por paso)
+├── visualizador.py        # Clase Visualizador: ventana pygame, animación y capturas
+├── main.py                # Script principal (menú / línea de comandos)
 ├── requirements.txt
-├── README.md
-└── Proyecto_4_archivos/
-    ├── grafosMalla/
-    │   ├── Grafo_Malla_*.dot          # grafos generados (30 y 400 nodos)
-    │   ├── prim/                      # MST con Prim
-    │   ├── KruskalD/                  # MST con Kruskal directo
-    │   └── KruskalI/                  # MST con Kruskal inverso
-    ├── grafosErdosRenyi/              # misma estructura
-    ├── grafosGilbert/                 # misma estructura
-    ├── grafosGeografico/              # misma estructura
-    ├── grafosBarabasiAlbert/          # misma estructura
-    ├── grafosDorogovtsevMendes/       # misma estructura
-    └── capturas/                      # capturas de pantalla con el valor del MST
+└── Proyecto_5_archivos/
+    └── capturas/          # Spring_<Modelo>_Nodos=<n>.png (12 capturas)
 ```
-
-Cada carpeta contiene, además de los `.dot`, las imágenes de visualización
-(PNG, SVG y PDF) de cada grafo generado y calculado.
-
-## Instalación
-
-- Python 3.6+
-- Dependencias en `requirements.txt` (`pydot`, `pyparsing`).
-
-```bash
-pip install -r requirements.txt
-```
-
-## Uso rápido
-
-```python
-from generadores_grafos import Generador_Grafo
-
-GG = Generador_Grafo()
-G = GG.grafoErdosRenyi(30, 130)
-
-peso_prim, mst_prim = G.Prim()
-peso_kd,   mst_kd   = G.KruskalD()
-peso_ki,   mst_ki   = G.KruskalI()
-
-print(peso_prim, peso_kd, peso_ki)   # los tres valores coinciden
-
-G.guardar_grafo("salida/grafo.dot")
-mst_prim.guardar_grafo("salida/prim.dot")
-```
-
-## Árbol de expansión mínima (MST)
-
-Dado un grafo no dirigido, conexo y ponderado, un **árbol de expansión mínima**
-es un subconjunto de `n - 1` aristas que conecta todos los nodos, no contiene
-ciclos y tiene el menor peso total posible. Los tres métodos devuelven una
-tupla `(peso_total, grafo_mst)`, donde `grafo_mst` es un nuevo `Grafo` con los
-mismos `n` nodos y solo las aristas del árbol.
-
-Los pesos de las aristas son aleatorios uniformes en [1, 100] con dos decimales
-y se escriben en el `.dot` como `label` de cada arista.
-
-> Si el grafo no es conexo, los algoritmos devuelven un bosque de expansión
-> mínima (menos de `n - 1` aristas).
-
-### `Prim()`
-
-Algoritmo **voraz** que hace crecer un único árbol a partir del nodo `0`.
-
-1. Marca el nodo `0` como visitado y mete sus aristas en una cola de prioridad (`heapq`).
-2. Extrae la arista de menor peso. Si su extremo aún no pertenece al árbol, la agrega al MST, marca el nodo y encola sus aristas.
-3. Repite hasta tener `n - 1` aristas o hasta que la cola se vacíe.
-
-La propiedad de corte garantiza que la arista más ligera que sale del árbol
-actual siempre pertenece a algún MST. Complejidad: `O(m log m)` (equivalente a `O(m log n)`).
-
-### `KruskalD()` (Kruskal directo)
-
-Algoritmo **voraz** que construye un bosque que se va fusionando.
-
-1. Obtiene las aristas con `obtener_aristas()` y las ordena de menor a mayor peso.
-2. Recorre las aristas en ese orden. Usa una estructura **Union-Find (DSU)** con compresión de caminos y unión por tamaño (`helper.py`) para saber si los extremos están en componentes distintas.
-3. Si lo están, une las componentes y agrega la arista al MST; si no, la descarta porque formaría un ciclo.
-4. Termina al tener `n - 1` aristas.
-
-Complejidad: `O(m log m)`, dominada por el ordenamiento.
-
-### `KruskalI()` (Kruskal inverso / *reverse-delete*)
-
-Parte del grafo completo y **elimina** aristas.
-
-1. Copia el grafo en una lista de adyacencia auxiliar y ordena las aristas de mayor a menor peso.
-2. Para cada arista, la quita temporalmente y ejecuta un DFS desde uno de sus extremos.
-3. Si el otro extremo ya no es alcanzable (el grafo se desconectaría), la arista es un puente: se restaura y se agrega al MST. Si sigue siendo alcanzable, se elimina definitivamente.
-4. Termina al tener `n - 1` aristas.
-
-Complejidad: `O(m (n + m))` en esta implementación, mucho más lenta que las
-otras dos en grafos densos.
-
-### Comparación
-
-| Algoritmo | Estrategia | Estructura clave | Complejidad |
-|---|---|---|---|
-| `Prim` | Crece un solo árbol desde el nodo 0 | Cola de prioridad | `O(m log n)` |
-| `KruskalD` | Agrega aristas de menor a mayor sin formar ciclos | Union-Find (DSU) | `O(m log m)` |
-| `KruskalI` | Elimina aristas de mayor a menor si no desconectan | DFS | `O(m (n + m))` |
-
-Con aristas de pesos distintos el MST es único, por lo que los tres métodos
-deben reportar el mismo peso total.
-
-## Ejecutar `main.py`
-
-```bash
-python main.py
-```
-
-1. Genera **12 grafos**: 6 modelos × 2 tamaños (30 nodos "pocos" y 400 nodos "muchos").
-2. Calcula el MST de cada uno con `Prim`, `KruskalD` y `KruskalI` (36 árboles) e imprime en consola el peso total de cada uno (de ahí salen las capturas de pantalla del valor del MST).
-3. Guarda todos los grafos como `.dot` en `Proyecto_4_archivos/`.
-
-| Modelo | 30 nodos | 400 nodos |
-|---|---|---|
-| Malla | `m=6, n=5` | `m=20, n=20` |
-| Erdős–Rényi | `n=30, m=130` | `n=400, m=2000` |
-| Gilbert | `n=30, p=0.7` | `n=400, p=0.3` |
-| Geográfico simple | `n=30, r=0.5` | `n=400, r=0.2` |
-| Barabási–Albert | `n=30, d=4` | `n=400, d=300` |
-| Dorogovtsev–Mendes | `n=30` | `n=400` |
 
 ## Clases
 
-| Clase | Descripción |
-|---|---|
-| `Nodo` | Vértice con `id` entero y `name` opcional. |
-| `Arista` | Conexión entre `u` y `v` con `weight`. |
-| `Grafo` | Lista de adyacencia de pares `(peso, nodo)`; agrega aristas, calcula el MST y exporta a `.dot`. |
-| `DSU` | Union-Find con compresión de caminos (usado por `KruskalD`). |
-| `Generador_Grafo` | Construye grafos según distintos modelos. |
-
-### Métodos de `Grafo`
-
-| Método | Descripción |
-|---|---|
-| `agregar_arista(e)` | Agrega una arista (en ambos sentidos si no es dirigido). |
-| `cant_aristas()` | Número de aristas. |
-| `orden()` | Número de nodos. |
-| `obtener_aristas()` | Lista de aristas sin duplicados (caso no dirigido). |
-| `guardar_grafo(ruta)` | Exporta a `.dot` con nombres de nodo y pesos de arista. |
-| `Prim()` | MST con Prim. Devuelve `(peso_total, Grafo)`. |
-| `KruskalD()` | MST con Kruskal directo. Devuelve `(peso_total, Grafo)`. |
-| `KruskalI()` | MST con Kruskal inverso. Devuelve `(peso_total, Grafo)`. |
-
-## Modelos de generación
-
-| Método | Modelo | Parámetros |
+| Clase | Módulo | Descripción |
 |---|---|---|
-| `grafoMalla(m, n, dirigido)` | Malla de `m` columnas × `n` filas | `m, n > 1` |
-| `grafoErdosRenyi(n, m, dirigido)` | `n` nodos y `m` aristas al azar | `n > 0` |
-| `grafoGilbert(n, p, dirigido)` | Cada par se conecta con probabilidad `p` | `0 < p < 1` |
-| `grafoGeografico(n, r, dirigido)` | Nodos en el plano unitario, conectados si distancia ≤ `r` | `0 < r < 1` |
-| `grafoBarabasiAlbert(n, d, dirigido)` | Conexión preferencial con grado máximo `d` | `d > 1` |
-| `grafoDorogovtsevMendes(n, dirigido)` | Inicia con un triángulo; cada nodo nuevo se une a los extremos de una arista al azar | `n >= 3` |
+| `Nodo` | `nodo.py` | Vértice con `id` entero y `name` opcional. |
+| `Arista` | `arista.py` | Conexión entre los nodos `u` y `v`. |
+| `Grafo` | `grafo.py` | Lista de adyacencia; `agregar_arista`, `orden`, `cant_aristas`, `obtener_aristas`. |
+| `Generador_Grafo` | `generadores_grafos.py` | Malla, Erdős–Rényi, Gilbert, geográfico simple, Barabási–Albert y Dorogovtsev–Mendes. |
+| `Grid` | `grid.py` | Reparte los nodos en celdas y devuelve los nodos cercanos a un punto. |
+| `Spring` | `spring.py` | Posiciones de los nodos, cálculo de fuerzas y `paso()` (una iteración). |
+| `Visualizador` | `visualizador.py` | Ventana pygame: dibuja una iteración por cuadro, atiende eventos y guarda capturas. |
 
-## Visualización
+## Ejecución
 
-Los `.dot` se importan en [Gephi](https://gephi.org/) (tipo *Undirected*).
-Recomendado: ForceAtlas 2 con *Prevent Overlap* y *Edge Weight Influence = 0*,
-luego *Label Adjust*. En Preview se exporta PNG/SVG/PDF; para los grafos de 400
-nodos el SVG/PDF permite hacer zoom hasta leer cada peso.
+Requiere Python 3.6 y `pip install -r requirements.txt` (pygame 2.6.1).
 
-## Nomenclatura de archivos
-
+```bash
+python main.py                       # menú interactivo
+python main.py malla 100             # modelo y número de nodos (100 o 500)
+python main.py gilbert 500 --semilla 7 --iteraciones 1000
+python main.py --todos               # genera las 12 capturas sin animar
 ```
-Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot              # grafo generado
-prim_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot         # MST con Prim
-KruskalD_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot     # MST con Kruskal directo
-KruskalI_Grafo_Gilbert_Nodos=400_No_Dirigido_n=400_p=0.3.dot     # MST con Kruskal inverso
-```
+
+Modelos: `malla`, `erdosrenyi`, `gilbert`, `geografico`, `barabasialbert`,
+`dorogovtsevmendes`.
+
+Controles: **ESPACIO** pausa/reanuda · **S** guarda captura · **R** reinicia con
+nuevas posiciones aleatorias · **ESC** o cerrar ventana para salir.
+
+## Algoritmo
+
+Los nodos se modelan como anillos de acero y las aristas como resortes. Se parte
+de posiciones aleatorias y en cada una de las `M` iteraciones:
+
+| Fuerza | Entre | Fórmula |
+|---|---|---|
+| Atracción (resorte logarítmico) | nodos adyacentes | `c1 · log(d / c2)` (nula cuando `d = c2`) |
+| Repulsión (cuadrado inverso) | nodos **no** adyacentes | `c3 / d²` |
+| Movimiento | cada nodo | `c4 · (fuerza total)` |
+
+Constantes del artículo original: `c1 = 2`, `c2 = 1`, `c3 = 1`, `c4 = 0.1`.
+Eades usa `M = 100` para grafos de unos 30 nodos; aquí se usan `M = 300` (100 nodos)
+y `M = 800` (500 nodos) para que los grafos grandes se estabilicen.
+Además, el desplazamiento de cada nodo por iteración se limita a `c2` para evitar
+saltos bruscos al inicio.
+
+> **Nota sobre la repulsión.** El resumen de Kobourov escribe la repulsión como
+> `c3/√d`, pero en el mismo párrafo la describe como *"inverse square law force"*
+> (ley del cuadrado inverso), que corresponde a `c3/d²`, como en el artículo original
+> de Eades. Aquí se usa `c3/d²`.
+
+### Complejidad O(m + n) por iteración
+
+* **Atracción:** se recorre cada arista una vez → `O(m)`.
+* **Repulsión:** en Eades cada nodo se repele con todos los no adyacentes, lo que
+  costaría `O(n²)`. Siguiendo la variante en rejilla de Fruchterman y Reingold
+  (Kobourov, p. 5), el plano se divide en celdas de lado `2·c2` y cada nodo solo se
+  compara con los nodos de su celda y de las 8 vecinas; a más distancia la fuerza
+  `c3/d²` es despreciable. Con nodos distribuidos de forma uniforme cada celda tiene
+  un número constante de nodos → `O(n)`. Esta es la única aproximación respecto al
+  algoritmo original y es la que permite el `O(m + n)`.
+
+Medición (malla, 10 iteraciones): el tiempo crece de forma lineal con `n + m`.
+
+| n | m | ms / iteración |
+|---|---|---|
+| 500 | 940 | 9 |
+| 1000 | 1930 | 23 |
+| 2000 | 3910 | 49 |
+| 4000 | 7870 | 74 |
+| 8000 | 15790 | 95 |
+
+## Parámetros de los grafos
+
+Se eligieron grafos poco densos (grado promedio ≈ 4) para que el dibujo sea legible.
+
+| Modelo | 100 nodos | 500 nodos |
+|---|---|---|
+| Malla | `m=10, n=10` | `m=25, n=20` |
+| Erdős–Rényi | `m=200` | `m=1000` |
+| Gilbert | `p=0.05` | `p=0.01` |
+| Geográfico simple | `r=0.18` | `r=0.07` |
+| Barabási–Albert | `d=2` | `d=2` |
+| Dorogovtsev–Mendes | — | — |
+
+## Capturas y videos
+
+| Modelo | 100 nodos | 500 nodos |
+|---|---|---|
+| Malla | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=500.png) · [video](LINK) |
+| Erdős–Rényi | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=500.png) · [video](LINK) |
+| Gilbert | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=500.png) · [video](LINK) |
+| Geográfico simple | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=500.png) · [video](LINK) |
+| Barabási–Albert | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=500.png) · [video](LINK) |
+| Dorogovtsev–Mendes | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=500.png) · [video](LINK) |
+
+## Cambio en el generador Barabási–Albert
+
+En la versión anterior de `grafoBarabasiAlbert`, `d` era a la vez el número de aristas
+de cada nodo nuevo **y el grado máximo**: al llegar a grado `d` un nodo dejaba de
+recibir aristas. Como cada nodo nuevo agrega `d` aristas, todos se saturaban y el grafo
+resultaba casi regular (grado `d` en casi todos los nodos) y con forma de banda larga,
+sin los "hubs" característicos del modelo. Se corrigió para seguir el modelo real:
+cada nodo nuevo se conecta a `d` nodos distintos elegidos con probabilidad
+proporcional a su grado, sin tope. Con `n = 500, d = 2` ahora aparecen hubs de grado
+≈ 60.
+
+## Observaciones
+
+* Los grafos aleatorios (Gilbert, Erdős–Rényi) se dibujan como una nube compacta,
+  algo esperado al no tener estructura geométrica; la malla y el modelo geográfico
+  muestran claramente su estructura.
+* Los nodos aislados no reciben fuerza de ningún resorte y permanecen cerca de su
+  posición inicial.
+* Como todo método de fuerzas que parte de posiciones aleatorias, puede quedar en un
+  mínimo local: por ejemplo, la malla a veces termina "doblada" sobre sí misma
+  (con aristas cruzadas). Con **R** se reinicia con otras posiciones aleatorias.
