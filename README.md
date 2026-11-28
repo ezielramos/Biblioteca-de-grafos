@@ -112,12 +112,12 @@ Se eligieron grafos poco densos (grado promedio ≈ 4) para que el dibujo sea le
 
 | Modelo | 100 nodos | 500 nodos |
 |---|---|---|
-| Malla | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=500.png) · [video](LINK) |
-| Erdős–Rényi | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=500.png) · [video](LINK) |
-| Gilbert | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=500.png) · [video](LINK) |
-| Geográfico simple | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=500.png) · [video](LINK) |
-| Barabási–Albert | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=500.png) · [video](LINK) |
-| Dorogovtsev–Mendes | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=100.png) · [video](LINK) | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=500.png) · [video](LINK) |
+| Malla | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=100.png) · [video](https://drive.google.com/file/d/1cnLYnOHX4rHzQCiP8_y5470IyyiDvjy3/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Malla_Nodos=500.png) · [video](https://drive.google.com/file/d/11cBcS-yQp65A71vJ2j9Fq_eV8Dy6oVLf/view?usp=drive_link) |
+| Erdős–Rényi | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=100.png) · [video](https://drive.google.com/file/d/1Gw41WhryHdzJaOFyCDOLMoDIX3PUQ-KP/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Erdos-Renyi_Nodos=500.png) · [video](https://drive.google.com/file/d/1EWCKx9r7_0-qaNVg7CebYmtNEYwwvaZ0/view?usp=drive_link) |
+| Gilbert | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=100.png) · [video](https://drive.google.com/file/d/13DcRhoV6fuxU34afIGNNKKmJAjWWS2Jq/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Gilbert_Nodos=500.png) · [video](https://drive.google.com/file/d/1yCw3EFMar6G-7hSQUhKHi_Enlf_6e7LG/view?usp=drive_link) |
+| Geográfico simple | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=100.png) · [video](https://drive.google.com/file/d/1eoYnPcXfEtXKGhCqFk6sgRXqt530IQkV/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Geografico_simple_Nodos=500.png) · [video](https://drive.google.com/file/d/19qMzVD5ztZErhKZvyEPxeE3Lc-b_7Xo3/view?usp=drive_link) |
+| Barabási–Albert | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=100.png) · [video](https://drive.google.com/file/d/1riQSysuYBREXhillW8wjmZHnSpX895l6/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Barabasi-Albert_Nodos=500.png) · [video](https://drive.google.com/file/d/1Q6oP1GSSCx89sCPedn6NyyaEb-jNAiqm/view?usp=drive_link) |
+| Dorogovtsev–Mendes | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=100.png) · [video](https://drive.google.com/file/d/1b5MqAv2OpbB4r_LR1usxZ0x-D4wGQVAi/view?usp=drive_link) | [captura](Proyecto_5_archivos/capturas/Spring_Dorogovtsev-Mendes_Nodos=500.png) · [video](https://drive.google.com/file/d/1RLf8c5Ehutjbw6Og_mmTSYQ0WvYQln6c/view?usp=drive_link) |
 
 ## Cambio en el generador Barabási–Albert
 
