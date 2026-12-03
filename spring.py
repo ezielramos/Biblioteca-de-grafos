@@ -32,6 +32,9 @@ class Spring:
     Nodo nuevo por cada arista.
     """
 
+    nombre = "Spring (Eades 1984)"
+    prefijo_captura = "Spring"
+
     def __init__(self, grafo, c1: float = 2.0, c2: float = 1.0,
                  c3: float = 1.0, c4: float = 0.1, iteraciones: int = 100,
                  radio_repulsion: float = 2.0, paso_maximo: float = 1.0,

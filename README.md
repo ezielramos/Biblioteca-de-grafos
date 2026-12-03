@@ -1,3 +1,167 @@
+# Proyecto 6 - Disposición de grafos (parte II): Fruchterman-Reingold y Barnes-Hut
+
+Visualización con **pygame** de la disposición (layout) de un grafo calculada con
+dos métodos dirigidos por fuerzas:
+
+| Algoritmo | Clase | Complejidad por iteración |
+|---|---|---|
+| Fruchterman y Reingold (1991) | `FruchtermanReingold` | O(n² + m) |
+| Fruchterman-Reingold con la optimización de Barnes y Hut (1986) | `BarnesHut` | O(n log n + m) |
+
+Los grafos se generan con los 6 modelos de `Generador_Grafo` de los proyectos
+anteriores. El algoritmo Spring de Eades (Proyecto 5) sigue disponible con
+`--algoritmo spring`.
+
+## Estructura (archivos nuevos del Proyecto 6)
+
+```
+.
+├── fruchterman_reingold.py  # Clase FruchtermanReingold: fuerzas, temperatura, una iteración por paso
+├── barnes_hut.py            # Clase BarnesHut(FruchtermanReingold): repulsión con el QuadTree
+├── quadtree.py              # Clases QuadTree y NodoQuadtree de Barnes-Hut
+├── test_layouts.py          # Pruebas (unittest)
+├── visualizador.py          # Ahora anima cualquier layout y dibuja el QuadTree (tecla Q)
+├── main.py                  # Opciones --algoritmo {spring, fr, bh} y --theta
+└── Proyecto_6_archivos/
+    └── capturas/            # FR_<Modelo>_Nodos=<n>.png y BH_<Modelo>_Nodos=<n>.png (24 capturas)
+```
+
+## Ejecución
+
+Requiere Python 3.6 y `pip install -r requirements.txt` (pygame 2.6.1).
+
+```bash
+python main.py                                   # menú: algoritmo, modelo y nodos
+python main.py malla 500 --algoritmo fr          # Fruchterman-Reingold O(n^2)
+python main.py malla 500 --algoritmo bh          # Barnes-Hut O(n log n)
+python main.py gilbert 500 --algoritmo bh --theta 0.5 --semilla 7
+python main.py --todos --algoritmo fr --semilla 1   # 12 capturas FR sin animar
+python main.py --todos --algoritmo bh --semilla 1   # 12 capturas BH sin animar
+python -m unittest -v test_layouts               # pruebas
+```
+
+Controles: **ESPACIO** pausa/reanuda · **S** guarda captura · **R** reinicia con
+nuevas posiciones aleatorias · **Q** muestra/oculta las regiones del QuadTree
+(solo Barnes-Hut) · **ESC** o cerrar ventana para salir.
+
+Las capturas de este repositorio se generaron con `--semilla 1`.
+
+## Algoritmo de Fruchterman y Reingold (1991)
+
+Los nodos se colocan en posiciones aleatorias dentro de un marco cuadrado de área
+`A`. La distancia ideal entre nodos es `k = C · √(A / n)` y en cada iteración:
+
+| Fuerza | Entre | Fórmula | Costo |
+|---|---|---|---|
+| Atracción | extremos de cada arista | `fa(d) = d² / k` | O(m) |
+| Repulsión | **todos** los pares de nodos | `fr(d) = k² / d` | O(n²) |
+| Gravedad | cada nodo y el centro del marco | `g · distancia` | O(n) |
+
+Cada nodo se mueve en la dirección de su fuerza total, pero como máximo una
+distancia igual a la **temperatura** `t`, y no puede salir del marco. La temperatura
+empieza en `lado / 10` y se enfría de forma geométrica hasta `lado / 1000` en la
+última iteración (300 iteraciones para 100 nodos, 500 para 500 nodos).
+
+**Parámetros elegidos**
+
+* `C = 0.2`. Fruchterman y Reingold fijan `C` de forma experimental. Con `C = 1`
+  la repulsión empuja a los nodos contra las paredes del marco: en una malla de
+  500 nodos ~250 quedaban pegados al borde; con `C = 0.2`, ninguno.
+* `g = 0.25` (gravedad). No está en el artículo original; es la opción "Gravity"
+  de la implementación de Fruchterman-Reingold de Gephi. Sin ella, los nodos
+  aislados (sin aristas, frecuentes en Erdős–Rényi y Gilbert) solo reciben
+  repulsión, terminan en las esquinas y el resto del grafo se ve diminuto. Con la
+  gravedad, un nodo aislado queda a una distancia ≈ `k · √(n / g)` del centro,
+  formando el anillo que se ve en las capturas.
+
+## Optimización de Barnes y Hut (1986)
+
+Calcular la repulsión entre todos los pares cuesta O(n²). Barnes y Hut agrupan
+los nodos lejanos: la fuerza que un grupo lejano ejerce sobre un nodo se aproxima
+por la de un solo punto, con la masa de todo el grupo, situado en su centro de
+masa. En cada iteración (Zhonghua y Lingda, 2017, sec. C):
+
+1. **Construir el QuadTree** (`QuadTree.construir`): el plano se divide en cuatro
+   cuadrantes iguales mientras una región contenga más de un nodo, hasta que cada
+   hoja tenga uno solo. O(n log n).
+2. **Masa y centro de masa** (`QuadTree._combinar`): de abajo hacia arriba, cada
+   región guarda cuántos nodos contiene y el promedio de sus posiciones.
+3. **Fuerza** (`QuadTree.fuerza_repulsion`): para cada nodo se recorre el árbol
+   en preorden. Si una región no contiene al nodo y `s / d < θ` (`s` = lado de la
+   región, `d` = distancia a su centro de masa), toda la región aporta
+   `masa · k² / d`; si no, se visitan sus hijos. O(log n) por nodo.
+
+`BarnesHut` hereda de `FruchtermanReingold` y solo reemplaza la repulsión: la
+atracción, la gravedad, el marco y la temperatura son los mismos, así que la
+diferencia entre los dos algoritmos es únicamente la aproximación. Con `θ = 0`
+nunca se aproxima y las fuerzas son idénticas a las de Fruchterman-Reingold (lo
+comprueba `test_layouts.py`). Se usa `θ = 1`, como Barnes y Hut.
+
+**Relación con los problemas de LeetCode 427 y 558.** `QuadTree` sigue la misma
+estructura que la solución de esos problemas: `construir` divide en cuatro
+cuadrantes y recurre como `construct`, `_hoja` crea una hoja como `_leaf`, y
+`_combinar` une los cuatro hijos como `_merge`. La diferencia es que aquí se
+dividen puntos en lugar de una matriz de 0 y 1, y `_combinar` acumula la masa en
+lugar de fusionar hojas iguales.
+
+### Mediciones
+
+Tiempo de una iteración (malla, Python 3.6):
+
+| n | m | Fruchterman-Reingold O(n²) | Barnes-Hut O(n log n) |
+|---|---|---|---|
+| 500 | 955 | 18 ms | 7 ms |
+| 1000 | 1935 | 73 ms | 18 ms |
+| 2000 | 3910 | 300 ms | 42 ms |
+| 4000 | 7870 | 1205 ms | 80 ms |
+| 8000 | 15820 | (≈ 4.8 s, no medido) | 183 ms |
+
+Al duplicar `n`, Fruchterman-Reingold tarda ≈ 4 veces más (cuadrático) y
+Barnes-Hut ≈ 2.2 veces más (n log n).
+
+Error de la repulsión aproximada respecto a la exacta (Barabási–Albert, n = 1000):
+
+| θ | Error mediano | Error percentil 95 | Tiempo de la repulsión |
+|---|---|---|---|
+| exacta | 0 % | 0 % | 95 ms |
+| 0.5 | 0.18 % | 0.74 % | 55 ms |
+| 1.0 | 0.88 % | 3.49 % | 30 ms |
+| 1.5 | 2.49 % | 13.54 % | 32 ms |
+
+## Capturas y videos
+
+| Modelo | FR · 100 nodos | FR · 500 nodos | BH · 100 nodos | BH · 500 nodos |
+|---|---|---|---|---|
+| Malla | [captura](Proyecto_6_archivos/capturas/FR_Malla_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Malla_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Malla_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Malla_Nodos=500.png) · video: _pendiente_ |
+| Erdős–Rényi | [captura](Proyecto_6_archivos/capturas/FR_Erdos-Renyi_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Erdos-Renyi_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Erdos-Renyi_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Erdos-Renyi_Nodos=500.png) · video: _pendiente_ |
+| Gilbert | [captura](Proyecto_6_archivos/capturas/FR_Gilbert_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Gilbert_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Gilbert_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Gilbert_Nodos=500.png) · video: _pendiente_ |
+| Geográfico simple | [captura](Proyecto_6_archivos/capturas/FR_Geografico_simple_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Geografico_simple_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Geografico_simple_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Geografico_simple_Nodos=500.png) · video: _pendiente_ |
+| Barabási–Albert | [captura](Proyecto_6_archivos/capturas/FR_Barabasi-Albert_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Barabasi-Albert_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Barabasi-Albert_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Barabasi-Albert_Nodos=500.png) · video: _pendiente_ |
+| Dorogovtsev–Mendes | [captura](Proyecto_6_archivos/capturas/FR_Dorogovtsev-Mendes_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/FR_Dorogovtsev-Mendes_Nodos=500.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Dorogovtsev-Mendes_Nodos=100.png) · video: _pendiente_ | [captura](Proyecto_6_archivos/capturas/BH_Dorogovtsev-Mendes_Nodos=500.png) · video: _pendiente_ |
+
+## Observaciones
+
+* Con la misma semilla, Fruchterman-Reingold y Barnes-Hut llegan a dibujos casi
+  idénticos con 100 nodos; con 500 nodos el pequeño error de la aproximación se
+  acumula y los dibujos difieren, aunque muestran la misma estructura.
+* La malla se dibuja como una rejilla regular y el modelo geográfico conserva su
+  forma espacial; Barabási–Albert y Dorogovtsev–Mendes muestran sus "hubs".
+* Erdős–Rényi y Gilbert forman una nube compacta con sus nodos aislados en un
+  anillo alrededor (efecto de la gravedad).
+
+## Referencias
+
+* T. Fruchterman y E. Reingold, "Graph drawing by force-directed placement",
+  *Software: Practice and Experience*, 21(11), 1991.
+* J. Barnes y P. Hut, "A hierarchical O(N log N) force-calculation algorithm",
+  *Nature*, 324, 1986.
+* Y. Zhonghua y W. Lingda, "Accelerated Layout for Large-scale Network Based on
+  Quadtree", IEEE, 2017.
+* I. Berg, "The Barnes-Hut Galaxy Simulator",
+  https://beltoforion.de/en/barnes-hut-galaxy-simulator/
+
+---
+
 # Proyecto 5 - Disposición de grafos (parte I): método Spring de Eades
 
 Visualización con **pygame** de la disposición (layout) de un grafo calculada con
